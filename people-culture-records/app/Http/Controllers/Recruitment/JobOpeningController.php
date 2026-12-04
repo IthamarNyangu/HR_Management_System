@@ -15,6 +15,8 @@ use App\Models\JobOpeningReadvertisementNotification;
 use App\Models\JobTitle;
 use App\Models\Project;
 use App\Models\Province;
+use App\Models\RecruitmentInbox;
+use App\Models\User;
 use App\Services\ActivityLogger;
 use App\Services\Recruitment\ExpiredJobOpeningCloser;
 use App\Services\ReferenceNumberService;
@@ -247,6 +249,14 @@ class JobOpeningController extends Controller
 
         if ($jobOpening->closing_date?->isBefore(today())) {
             return back()->with('error', 'Update the closing date to today or a future date before publishing this recruitment.');
+        }
+
+        $assignedHr = $jobOpening->assignedHrUser;
+        $hasEligibleAssignee = $assignedHr?->is_active
+            && in_array($assignedHr->role?->name, ['HR Manager', 'HR Officer'], true);
+
+        if ($jobOpening->is_external && (! $hasEligibleAssignee || ! $jobOpening->recruitmentInbox?->is_active)) {
+            return back()->with('error', 'Assign an active HR person and active recruitment inbox before publishing an external vacancy.');
         }
 
         $jobOpening->update([
@@ -484,6 +494,8 @@ class JobOpeningController extends Controller
             'createdBy',
             'updatedBy',
             'archivedBy',
+            'assignedHrUser',
+            'recruitmentInbox',
         ];
     }
 
@@ -507,6 +519,21 @@ class JobOpeningController extends Controller
             'employmentTypes' => EmploymentType::where('is_active', true)->orderBy('name')->get(),
             'statuses' => JobOpening::STATUSES,
             'visibilities' => JobOpening::VISIBILITIES,
+            'hrPersonnel' => User::query()
+                ->where('is_active', true)
+                ->whereHas('role', fn ($query) => $query->whereIn('name', ['HR Manager', 'HR Officer']))
+                ->orderBy('name')
+                ->get(['id', 'name', 'email', 'role_id']),
+            'recruitmentInboxes' => RecruitmentInbox::query()
+                ->where(function ($query) use ($request) {
+                    $query->where('is_active', true);
+
+                    if ($request->route('job_opening') instanceof JobOpening) {
+                        $query->orWhereKey($request->route('job_opening')->recruitment_inbox_id);
+                    }
+                })
+                ->orderBy('name')
+                ->get(),
         ];
     }
 
@@ -531,6 +558,8 @@ class JobOpeningController extends Controller
             'summary',
             'location_details',
             'internal_notes',
+            'assigned_hr_user_id',
+            'recruitment_inbox_id',
         ] as $field) {
             if (array_key_exists($field, $data) && blank($data[$field])) {
                 $data[$field] = null;
@@ -571,6 +600,8 @@ class JobOpeningController extends Controller
             'work_level',
             'location_details',
             'application_instructions',
+            'assigned_hr_user_id',
+            'recruitment_inbox_id',
             'internal_notes',
             'published_at',
             'closed_at',

@@ -13,6 +13,7 @@ use App\Models\JobOpening;
 use App\Models\JobTitle;
 use App\Models\Project;
 use App\Models\Province;
+use App\Models\RecruitmentInbox;
 use App\Models\Role;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -77,9 +78,14 @@ class RecruitmentJobOpeningTest extends TestCase
     public function test_admin_can_manage_job_openings(): void
     {
         $admin = $this->user($this->adminRole);
+        $assignedHr = $this->user($this->officerRole, $this->northern);
+        $inbox = RecruitmentInbox::query()->firstOrFail();
 
         $this->actingAs($admin)
-            ->post(route('recruitment.job-openings.store'), $this->payload())
+            ->post(route('recruitment.job-openings.store'), $this->payload([
+                'assigned_hr_user_id' => $assignedHr->id,
+                'recruitment_inbox_id' => $inbox->id,
+            ]))
             ->assertRedirect();
 
         $job = JobOpening::firstOrFail();
@@ -94,6 +100,18 @@ class RecruitmentJobOpeningTest extends TestCase
             ->assertRedirect();
 
         $this->assertSame(JobOpening::STATUS_PUBLISHED, $job->fresh()->status);
+    }
+
+    public function test_external_job_cannot_be_published_without_active_hr_assignment_and_inbox(): void
+    {
+        $admin = $this->user($this->adminRole);
+        $job = $this->jobOpening(['status' => JobOpening::STATUS_DRAFT]);
+
+        $this->actingAs($admin)
+            ->patch(route('recruitment.job-openings.publish', $job))
+            ->assertSessionHas('error');
+
+        $this->assertSame(JobOpening::STATUS_DRAFT, $job->fresh()->status);
     }
 
     public function test_closing_date_cannot_be_before_date_advertised(): void

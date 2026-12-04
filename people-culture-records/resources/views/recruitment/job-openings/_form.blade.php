@@ -4,7 +4,7 @@
         'reporting_to_job_title_id',
         $jobOpening->reporting_to_tba ? 'tba' : $jobOpening->reporting_to_job_title_id
     );
-    $contactEmail = config('mail.from.address') ?: 'hrms-noreply@righttocare-zambia.org';
+    $contactEmail = $jobOpening->recruitmentInbox?->email ?: (config('mail.from.address') ?: 'hrms-noreply@righttocare-zambia.org');
     $selectedOpeningDate = old('opening_date', $jobOpening->opening_date?->format('Y-m-d') ?? now()->toDateString());
     $selectedClosingDate = old('closing_date', $jobOpening->closing_date?->format('Y-m-d') ?? now()->addWeeks(2)->toDateString());
     $selectedProvinceIds = collect(old('province_ids', $jobOpening->exists ? $jobOpening->provinces->pluck('id')->all() : array_filter([$jobOpening->province_id])))
@@ -135,6 +135,28 @@
             <div class="col-md-4">
                 <label class="form-label">Contact Email</label>
                 <input type="text" class="form-control" value="{{ $contactEmail }}" disabled>
+            </div>
+            <div class="col-md-4">
+                <label for="assigned_hr_user_id" class="form-label">Assigned HR Person</label>
+                <select id="assigned_hr_user_id" name="assigned_hr_user_id" class="form-select @error('assigned_hr_user_id') is-invalid @enderror">
+                    <option value="">Select HR person</option>
+                    @foreach ($hrPersonnel as $person)
+                        <option value="{{ $person->id }}" @selected((string) old('assigned_hr_user_id', $jobOpening->assigned_hr_user_id) === (string) $person->id)>{{ $person->name }} ({{ $person->email }})</option>
+                    @endforeach
+                </select>
+                @error('assigned_hr_user_id')<div class="invalid-feedback">{{ $message }}</div>@enderror
+                <div class="form-text">Receives internal alerts for new applications.</div>
+            </div>
+            <div class="col-md-4">
+                <label for="recruitment_inbox_id" class="form-label">Recruitment Inbox</label>
+                <select id="recruitment_inbox_id" name="recruitment_inbox_id" class="form-select @error('recruitment_inbox_id') is-invalid @enderror">
+                    <option value="">Select recruitment inbox</option>
+                    @foreach ($recruitmentInboxes as $inbox)
+                        <option value="{{ $inbox->id }}" @selected((string) old('recruitment_inbox_id', $jobOpening->recruitment_inbox_id) === (string) $inbox->id)>{{ $inbox->name }} — {{ $inbox->email }}</option>
+                    @endforeach
+                </select>
+                @error('recruitment_inbox_id')<div class="invalid-feedback">{{ $message }}</div>@enderror
+                <div class="form-text">Used as Reply-To for applicant emails; the SMTP sender is unchanged.</div>
             </div>
             <div class="col-md-4">
                 <label for="visibility" class="form-label">Visibility <span class="text-danger">*</span></label>

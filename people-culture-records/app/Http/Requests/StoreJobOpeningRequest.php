@@ -6,6 +6,8 @@ use App\Models\District;
 use App\Models\Facility;
 use App\Models\JobOpening;
 use App\Models\JobTitle;
+use App\Models\RecruitmentInbox;
+use App\Models\User;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Support\Carbon;
 use Illuminate\Validation\Rule;
@@ -101,6 +103,8 @@ class StoreJobOpeningRequest extends FormRequest
             'work_level' => ['nullable', 'string'],
             'location_details' => ['nullable', 'string'],
             'application_instructions' => ['nullable', 'string'],
+            'assigned_hr_user_id' => ['nullable', 'integer', 'exists:users,id'],
+            'recruitment_inbox_id' => ['nullable', 'integer', 'exists:recruitment_inboxes,id'],
             'opening_date' => ['required', 'date'],
             'closing_date' => ['required', 'date', 'after_or_equal:today'],
         ];
@@ -124,7 +128,28 @@ class StoreJobOpeningRequest extends FormRequest
             $this->validateOfficerProvince($validator);
             $this->validateReportingTo($validator);
             $this->validateDateRange($validator);
+            $this->validateExternalPublishing($validator);
         });
+    }
+
+    protected function validateExternalPublishing($validator): void
+    {
+        $publishingExternally = $this->input('status') === JobOpening::STATUS_PUBLISHED
+            && in_array($this->input('visibility'), [JobOpening::VISIBILITY_EXTERNAL, JobOpening::VISIBILITY_BOTH], true);
+
+        if (! $publishingExternally) {
+            return;
+        }
+
+        $assignee = User::with('role')->find($this->input('assigned_hr_user_id'));
+        if (! $assignee?->is_active || ! in_array($assignee->role?->name, ['HR Manager', 'HR Officer'], true)) {
+            $validator->errors()->add('assigned_hr_user_id', 'Select an active HR person before publishing an external vacancy.');
+        }
+
+        $inbox = RecruitmentInbox::find($this->input('recruitment_inbox_id'));
+        if (! $inbox?->is_active) {
+            $validator->errors()->add('recruitment_inbox_id', 'Select an active recruitment inbox before publishing an external vacancy.');
+        }
     }
 
     protected function validateDateRange($validator): void

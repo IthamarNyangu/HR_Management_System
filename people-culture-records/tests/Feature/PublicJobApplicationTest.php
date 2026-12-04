@@ -6,6 +6,7 @@ use App\Mail\JobApplicationReceivedMail;
 use App\Mail\JobApplicationRejectedMail;
 use App\Mail\JobApplicationWithdrawalLinkMail;
 use App\Mail\JobApplicationWithdrawnMail;
+use App\Mail\NewJobApplicationInternalMail;
 use App\Models\Department;
 use App\Models\District;
 use App\Models\Facility;
@@ -14,6 +15,7 @@ use App\Models\JobOpening;
 use App\Models\JobTitle;
 use App\Models\Project;
 use App\Models\Province;
+use App\Models\RecruitmentInbox;
 use App\Models\Role;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -154,6 +156,34 @@ class PublicJobApplicationTest extends TestCase
         Storage::disk('local')->assertExists($application->documents()->firstOrFail()->file_path);
         Mail::assertSent(JobApplicationReceivedMail::class);
         $this->assertDatabaseHas('activity_logs', ['action' => 'job_application_submitted']);
+    }
+
+    public function test_application_email_uses_recruitment_reply_to_and_alerts_assigned_hr(): void
+    {
+        Storage::fake('local');
+        Mail::fake();
+        $assignedHr = User::factory()->create([
+            'role_id' => $this->officerRole->id,
+            'province_id' => $this->northern->id,
+            'is_active' => true,
+            'must_change_password' => false,
+            'email' => 'assigned.hr@example.org',
+        ]);
+        $inbox = RecruitmentInbox::query()->firstOrFail();
+        $job = $this->jobOpening([
+            'assigned_hr_user_id' => $assignedHr->id,
+            'recruitment_inbox_id' => $inbox->id,
+        ]);
+
+        $this->post(route('careers.apply.store', $job->slug), $this->payload())
+            ->assertOk();
+
+        Mail::assertSent(JobApplicationReceivedMail::class, function (JobApplicationReceivedMail $mail) use ($inbox): bool {
+            return $mail->hasReplyTo($inbox->email, $inbox->name);
+        });
+        Mail::assertSent(NewJobApplicationInternalMail::class, function (NewJobApplicationInternalMail $mail) use ($assignedHr): bool {
+            return $mail->hasTo($assignedHr->email);
+        });
     }
 
     public function test_duplicate_email_is_blocked_for_same_job_but_allowed_for_different_jobs(): void

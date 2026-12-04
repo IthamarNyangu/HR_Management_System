@@ -2,6 +2,7 @@
 
 namespace App\Mail;
 
+use App\Mail\Concerns\UsesRecruitmentReplyTo;
 use App\Models\JobApplication;
 use App\Models\JobOpening;
 use Illuminate\Bus\Queueable;
@@ -12,7 +13,7 @@ use Illuminate\Queue\SerializesModels;
 
 class JobOpeningReadvertisedMail extends Mailable
 {
-    use Queueable, SerializesModels;
+    use Queueable, SerializesModels, UsesRecruitmentReplyTo;
 
     public function __construct(
         public JobApplication $application,
@@ -25,6 +26,7 @@ class JobOpeningReadvertisedMail extends Mailable
     {
         return new Envelope(
             subject: 'Now open again: '.$this->jobOpening->title,
+            replyTo: $this->recruitmentReplyTo($this->jobOpening),
         );
     }
 

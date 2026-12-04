@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\ActivityLogController;
 use App\Http\Controllers\Admin\MasterDataController;
+use App\Http\Controllers\Admin\RecruitmentInboxController;
 use App\Http\Controllers\Admin\UserController;
 use App\Http\Controllers\Api\ExitClearEmployeeDirectoryController;
 use App\Http\Controllers\Api\ExitClearOrganisationDirectoryController;
@@ -275,6 +276,12 @@ Route::middleware(['auth', 'active', 'password.changed'])->group(function () use
         Route::middleware('can:manage-master-data')->group(function () use ($masterDataTypes) {
             Route::get('/', [MasterDataController::class, 'index'])->name('index');
             Route::get('/master-data', [MasterDataController::class, 'index'])->name('master-data.index');
+            Route::get('/recruitment-inboxes', [RecruitmentInboxController::class, 'index'])->name('recruitment-inboxes.index');
+            Route::get('/recruitment-inboxes/create', [RecruitmentInboxController::class, 'create'])->name('recruitment-inboxes.create');
+            Route::post('/recruitment-inboxes', [RecruitmentInboxController::class, 'store'])->name('recruitment-inboxes.store');
+            Route::get('/recruitment-inboxes/{recruitment_inbox}/edit', [RecruitmentInboxController::class, 'edit'])->name('recruitment-inboxes.edit');
+            Route::put('/recruitment-inboxes/{recruitment_inbox}', [RecruitmentInboxController::class, 'update'])->name('recruitment-inboxes.update');
+            Route::patch('/recruitment-inboxes/{recruitment_inbox}/toggle-status', [RecruitmentInboxController::class, 'toggleStatus'])->name('recruitment-inboxes.toggle-status');
             Route::get('/master-data/{type}', [MasterDataController::class, 'records'])->where('type', $masterDataTypes)->name('master-data.records');
             Route::get('/master-data/{type}/create', [MasterDataController::class, 'create'])->where('type', $masterDataTypes)->name('master-data.create');
             Route::post('/master-data/{type}', [MasterDataController::class, 'store'])->where('type', $masterDataTypes)->name('master-data.store');

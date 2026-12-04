@@ -2,6 +2,7 @@
 
 namespace App\Mail;
 
+use App\Mail\Concerns\UsesRecruitmentReplyTo;
 use App\Models\JobApplication;
 use Illuminate\Bus\Queueable;
 use Illuminate\Mail\Mailable;
@@ -11,7 +12,7 @@ use Illuminate\Queue\SerializesModels;
 
 class JobApplicationWithdrawalLinkMail extends Mailable
 {
-    use Queueable, SerializesModels;
+    use Queueable, SerializesModels, UsesRecruitmentReplyTo;
 
     public function __construct(
         public JobApplication $application,
@@ -24,6 +25,7 @@ class JobApplicationWithdrawalLinkMail extends Mailable
     {
         return new Envelope(
             subject: 'Withdrawal link for '.$this->application->reference_no,
+            replyTo: $this->recruitmentReplyTo($this->application->jobOpening),
         );
     }
 

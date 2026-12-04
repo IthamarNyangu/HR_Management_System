@@ -7,6 +7,7 @@ use App\Http\Requests\StorePublicJobApplicationRequest;
 use App\Mail\JobApplicationReceivedMail;
 use App\Mail\JobApplicationWithdrawalLinkMail;
 use App\Mail\JobApplicationWithdrawnMail;
+use App\Mail\NewJobApplicationInternalMail;
 use App\Models\JobApplication;
 use App\Models\JobApplicationDocument;
 use App\Models\JobOpening;
@@ -78,7 +79,7 @@ class PublicJobApplicationController extends Controller
             return $application;
         });
 
-        $application->load(['jobOpening', 'documents']);
+        $application->load(['jobOpening.assignedHrUser', 'jobOpening.recruitmentInbox', 'documents']);
         $activity->log(
             'job_application_submitted',
             "{$application->full_name} submitted application {$application->reference_no} for {$jobOpening->title}.",
@@ -92,6 +93,8 @@ class PublicJobApplicationController extends Controller
         if ($mailSent) {
             $application->update(['last_confirmation_sent_at' => now()]);
         }
+
+        $this->sendInternalNotification($application);
 
         return view('public.applications.success', compact('application', 'mailSent'));
     }
@@ -207,6 +210,25 @@ class PublicJobApplicationController extends Controller
             ]);
 
             return false;
+        }
+    }
+
+    private function sendInternalNotification(JobApplication $application): void
+    {
+        $assignee = $application->jobOpening?->assignedHrUser;
+
+        if (! $assignee?->is_active || blank($assignee->email)) {
+            return;
+        }
+
+        try {
+            Mail::to($assignee->email)->send(new NewJobApplicationInternalMail($application));
+        } catch (\Throwable $exception) {
+            Log::warning('New job application internal notification failed.', [
+                'application_id' => $application->id,
+                'assigned_hr_user_id' => $assignee->id,
+                'error' => $exception->getMessage(),
+            ]);
         }
     }
 

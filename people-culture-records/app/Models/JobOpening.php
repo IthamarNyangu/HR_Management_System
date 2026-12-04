@@ -73,6 +73,8 @@ class JobOpening extends Model
         'work_level',
         'location_details',
         'application_instructions',
+        'assigned_hr_user_id',
+        'recruitment_inbox_id',
         'internal_notes',
         'opening_date',
         'closing_date',
@@ -161,6 +163,16 @@ class JobOpening extends Model
     public function reportingToJobTitle(): BelongsTo
     {
         return $this->belongsTo(JobTitle::class, 'reporting_to_job_title_id');
+    }
+
+    public function assignedHrUser(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'assigned_hr_user_id');
+    }
+
+    public function recruitmentInbox(): BelongsTo
+    {
+        return $this->belongsTo(RecruitmentInbox::class);
     }
 
     public function createdBy(): BelongsTo
@@ -331,7 +343,9 @@ class JobOpening extends Model
 
     public function getAnnouncementContactEmailAttribute(): string
     {
-        return config('mail.from.address') ?: 'hrms-noreply@righttocare-zambia.org';
+        return $this->recruitmentInbox?->email
+            ?: config('mail.from.address')
+            ?: 'hrms-noreply@righttocare-zambia.org';
     }
 
     /**
