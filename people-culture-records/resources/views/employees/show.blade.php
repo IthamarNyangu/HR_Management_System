@@ -33,6 +33,8 @@
                 <dl class="mb-0">
                     <dt>Full Name</dt>
                     <dd>{{ $employee->full_name }}</dd>
+                    <dt>Salutation</dt>
+                    <dd>{{ $employee->salutation ?? '-' }}</dd>
                     <dt>Gender</dt>
                     <dd>{{ $employee->gender ?? '-' }}</dd>
                     <dt>Date of Birth</dt>
@@ -59,6 +61,7 @@
                     <div class="col-md-6"><strong>Project:</strong> {{ $employee->project?->name ?? '-' }}</div>
                     <div class="col-md-6"><strong>Department:</strong> {{ $employee->department?->name ?? '-' }}</div>
                     <div class="col-md-6"><strong>Job Title:</strong> {{ $employee->jobTitle?->name ?? '-' }}</div>
+                    <div class="col-md-6"><strong>Contract Type:</strong> {{ $employee->contract_type ?? '-' }}</div>
                     <div class="col-md-6"><strong>Status:</strong> {{ $employee->employmentStatus?->name ?? '-' }}</div>
                     <div class="col-md-6"><strong>Hire Date:</strong> {{ $employee->hire_date?->format('d M Y') ?? '-' }}</div>
                     @if ($employee->termination_date || $employee->terminationReason || $employee->termination_comment)

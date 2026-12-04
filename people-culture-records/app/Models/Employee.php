@@ -21,6 +21,8 @@ class Employee extends Model
         'employee_no',
         'first_name',
         'last_name',
+        'salutation',
+        'contract_type',
         'gender',
         'date_of_birth',
         'national_id',

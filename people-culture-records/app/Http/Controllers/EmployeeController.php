@@ -429,7 +429,7 @@ class EmployeeController extends Controller
             'departments' => Department::where('is_active', true)->orderBy('name')->get(),
             'jobTitles' => JobTitle::where('is_active', true)->orderBy('name')->get(),
             'employmentStatuses' => EmploymentStatus::where('is_active', true)
-                ->whereIn('name', ['Active', 'Terminated'])
+                ->whereIn('name', ['Active', 'New', 'Terminated'])
                 ->orderByRaw("CASE WHEN name = 'Active' THEN 0 ELSE 1 END")
                 ->orderBy('name')
                 ->get(),
@@ -472,6 +472,8 @@ class EmployeeController extends Controller
             'employee_no',
             'first_name',
             'last_name',
+            'salutation',
+            'contract_type',
             'gender',
             'date_of_birth',
             'national_id',

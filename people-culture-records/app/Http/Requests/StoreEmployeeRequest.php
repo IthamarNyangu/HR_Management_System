@@ -41,6 +41,8 @@ class StoreEmployeeRequest extends FormRequest
     public function rules(): array
     {
         return [
+            'salutation' => ['nullable', 'string', 'max:50'],
+            'contract_type' => ['nullable', 'string', 'max:100'],
             'employee_no' => ['required', 'string', 'max:255', 'unique:employees,employee_no'],
             'first_name' => ['required', 'string', 'max:255'],
             'last_name' => ['required', 'string', 'max:255'],
@@ -148,11 +150,11 @@ class StoreEmployeeRequest extends FormRequest
 
         $isAllowed = EmploymentStatus::whereKey($this->input('employment_status_id'))
             ->where('is_active', true)
-            ->whereIn('name', ['Active', 'Terminated'])
+            ->whereIn('name', ['Active', 'New', 'Terminated'])
             ->exists();
 
         if (! $isAllowed) {
-            $validator->errors()->add('employment_status_id', 'Employment status must be Active or Terminated.');
+            $validator->errors()->add('employment_status_id', 'Employment status must be Active, New, or Terminated.');
         }
     }
 

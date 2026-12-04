@@ -62,6 +62,14 @@
     </div>
 
     <div class="col-md-4">
+        <label for="salutation" class="form-label">Salutation</label>
+        <input id="salutation" name="salutation" type="text" maxlength="50" class="form-control" value="{{ old('salutation', $employee->salutation) }}">
+    </div>
+    <div class="col-md-4">
+        <label for="contract_type" class="form-label">Contract Type</label>
+        <input id="contract_type" name="contract_type" type="text" maxlength="100" class="form-control" value="{{ old('contract_type', $employee->contract_type) }}">
+    </div>
+    <div class="col-md-4">
         <label for="gender" class="form-label">Gender</label>
         <select id="gender" name="gender" class="form-select">
             <option value="">Not specified</option>
@@ -154,7 +162,7 @@
     </div>
     <div class="col-md-4">
         <label for="job_title_id" class="form-label">Job Title</label>
-        <select id="job_title_id" name="job_title_id" class="form-select">
+        <select id="job_title_id" name="job_title_id" class="form-select" data-searchable-select data-search-placeholder="Search job titles" data-search-empty="No matching job titles found.">
             <option value="">Select job title</option>
             @foreach ($jobTitles as $jobTitle)
                 <option value="{{ $jobTitle->id }}" @selected((string) old('job_title_id', $employee->job_title_id) === (string) $jobTitle->id)>{{ $jobTitle->name }}</option>

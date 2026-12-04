@@ -140,6 +140,41 @@ class EmployeeModuleTest extends TestCase
         ]);
     }
 
+    public function test_employee_can_update_and_clear_optional_roster_fields(): void
+    {
+        $admin = $this->user($this->adminRole);
+        $newStatus = EmploymentStatus::create(['name' => 'New', 'code' => 'NEW', 'is_active' => true]);
+        $supervisor = $this->employee();
+        $employee = $this->employee([
+            'employment_status_id' => $newStatus->id,
+            'supervisor_employee_id' => $supervisor->id,
+        ]);
+        $supervisor->delete();
+
+        $this->actingAs($admin)->get(route('employees.edit', $employee))
+            ->assertOk()
+            ->assertSee('data-search-placeholder="Search job titles"', false);
+
+        $payload = $this->employeePayload($employee, ['supervisor_employee_id' => $supervisor->id]);
+        $this->put(route('employees.update', $employee), $payload + [
+            'salutation' => 'Dr',
+            'contract_type' => 'Fixed-Term',
+        ])->assertSessionHasNoErrors()->assertRedirect();
+        $this->assertDatabaseHas('employees', [
+            'id' => $employee->id,
+            'employment_status_id' => $newStatus->id,
+            'supervisor_employee_id' => $supervisor->id,
+            'salutation' => 'Dr',
+            'contract_type' => 'Fixed-Term',
+        ]);
+
+        $this->put(route('employees.update', $employee), $payload + [
+            'salutation' => '',
+            'contract_type' => '',
+        ])->assertSessionHasNoErrors()->assertRedirect();
+        $this->assertDatabaseHas('employees', ['id' => $employee->id, 'salutation' => null, 'contract_type' => null]);
+    }
+
     public function test_terminated_employee_requires_reason_and_date(): void
     {
         $admin = $this->user($this->adminRole);

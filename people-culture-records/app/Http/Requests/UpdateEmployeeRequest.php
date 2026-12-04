@@ -42,6 +42,8 @@ class UpdateEmployeeRequest extends FormRequest
     public function rules(): array
     {
         return [
+            'salutation' => ['nullable', 'string', 'max:50'],
+            'contract_type' => ['nullable', 'string', 'max:100'],
             'employee_no' => [
                 'required',
                 'string',
@@ -129,6 +131,12 @@ class UpdateEmployeeRequest extends FormRequest
             return;
         }
 
+        // An archived line manager can remain linked until HR chooses a replacement.
+        if ((int) $employee?->supervisor_employee_id === $this->integer('supervisor_employee_id')
+            && Employee::onlyTrashed()->whereKey($employee->supervisor_employee_id)->exists()) {
+            return;
+        }
+
         $supervisorIsVisible = Employee::query()
             ->visibleTo($this->user())
             ->whereKey($this->input('supervisor_employee_id'))
@@ -162,11 +170,11 @@ class UpdateEmployeeRequest extends FormRequest
 
         $isAllowed = EmploymentStatus::whereKey($this->input('employment_status_id'))
             ->where('is_active', true)
-            ->whereIn('name', ['Active', 'Terminated'])
+            ->whereIn('name', ['Active', 'New', 'Terminated'])
             ->exists();
 
         if (! $isAllowed) {
-            $validator->errors()->add('employment_status_id', 'Employment status must be Active or Terminated.');
+            $validator->errors()->add('employment_status_id', 'Employment status must be Active, New, or Terminated.');
         }
     }
 

@@ -27,11 +27,6 @@ class MasterDataSeeder extends Seeder
      * @var array<class-string<Model>, array<int, array{name: string, code: string|null}>>
      */
     private array $values = [
-        Project::class => [
-            ['name' => 'General Operations', 'code' => 'GEN'],
-            ['name' => 'RTC Zamb - Action HIV', 'code' => 'ACTION-HIV'],
-            ['name' => 'RTC Zambia-Right to Care', 'code' => 'RTC-RIGHT-CARE'],
-        ],
         Department::class => [
             ['name' => 'People & Culture', 'code' => 'PC'],
             ['name' => 'Finance', 'code' => 'FIN'],
@@ -45,6 +40,7 @@ class MasterDataSeeder extends Seeder
         ],
         EmploymentStatus::class => [
             ['name' => 'Active', 'code' => 'ACTIVE'],
+            ['name' => 'New', 'code' => 'NEW'],
             ['name' => 'Terminated', 'code' => 'TERMINATED'],
         ],
         TerminationReason::class => [
@@ -111,6 +107,14 @@ class MasterDataSeeder extends Seeder
 
     public function run(): void
     {
+        foreach (['AFGHS' => 'AFGHS', 'RTC-RIGHT-CARE' => 'RTCZ'] as $code => $name) {
+            Project::updateOrCreate(['code' => $code], ['name' => $name, 'is_active' => true]);
+        }
+
+        Project::whereIn('code', ['GEN', 'ACTION-HIV'])
+            ->where('is_active', true)
+            ->update(['is_active' => false]);
+
         foreach ($this->values as $model => $rows) {
             foreach ($rows as $row) {
                 $model::updateOrCreate(
@@ -124,7 +128,7 @@ class MasterDataSeeder extends Seeder
             }
         }
 
-        EmploymentStatus::whereNotIn('name', ['Active', 'Terminated'])
+        EmploymentStatus::whereNotIn('name', ['Active', 'New', 'Terminated'])
             ->update(['is_active' => false]);
 
         AppointmentType::where('name', '!=', 'Interim / Acting Appointment')
