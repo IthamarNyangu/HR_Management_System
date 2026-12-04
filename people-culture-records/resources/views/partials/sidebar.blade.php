@@ -17,6 +17,7 @@
             'enabled' => auth()->user()->can('viewAny', App\Models\JobOpening::class),
             'children' => [
                 ['label' => 'Overview', 'route' => 'recruitment.index', 'active' => request()->routeIs('recruitment.index'), 'enabled' => auth()->user()->can('viewAny', App\Models\JobOpening::class)],
+                ['label' => 'Recruitment Tracker', 'route' => 'recruitment.tracker.index', 'active' => request()->routeIs('recruitment.tracker.*'), 'enabled' => auth()->user()->can('viewAny', App\Models\JobOpening::class)],
                 ['label' => 'Job Openings', 'route' => 'recruitment.job-openings.index', 'active' => request()->routeIs('recruitment.job-openings.*'), 'enabled' => auth()->user()->can('viewAny', App\Models\JobOpening::class)],
                 ['label' => 'Vacancy Applications', 'route' => 'recruitment.applications.index', 'active' => request()->routeIs('recruitment.applications.*'), 'enabled' => auth()->user()->can('viewAny', App\Models\JobApplication::class)],
             ],

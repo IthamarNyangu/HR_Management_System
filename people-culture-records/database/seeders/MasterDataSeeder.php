@@ -40,7 +40,6 @@ class MasterDataSeeder extends Seeder
         ],
         EmploymentStatus::class => [
             ['name' => 'Active', 'code' => 'ACTIVE'],
-            ['name' => 'New', 'code' => 'NEW'],
             ['name' => 'Terminated', 'code' => 'TERMINATED'],
         ],
         TerminationReason::class => [
@@ -128,7 +127,7 @@ class MasterDataSeeder extends Seeder
             }
         }
 
-        EmploymentStatus::whereNotIn('name', ['Active', 'New', 'Terminated'])
+        EmploymentStatus::whereNotIn('name', ['Active', 'Terminated'])
             ->update(['is_active' => false]);
 
         AppointmentType::where('name', '!=', 'Interim / Acting Appointment')

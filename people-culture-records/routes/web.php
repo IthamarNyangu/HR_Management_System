@@ -30,6 +30,8 @@ use App\Http\Controllers\PublicJobApplicationController;
 use App\Http\Controllers\Recruitment\JobApplicationController;
 use App\Http\Controllers\Recruitment\JobApplicationDocumentController;
 use App\Http\Controllers\Recruitment\JobOpeningController;
+use App\Http\Controllers\Recruitment\RecruitmentRequestController;
+use App\Http\Controllers\Recruitment\RecruitmentTrackerImportController;
 use App\Http\Controllers\ReportController;
 use App\Http\Controllers\ReportExportController;
 use App\Http\Controllers\StaffEstablishmentController;
@@ -159,6 +161,12 @@ Route::middleware(['auth', 'active', 'password.changed'])->group(function () use
         ->except(['destroy']);
 
     Route::get('/recruitment', [JobOpeningController::class, 'dashboard'])->name('recruitment.index');
+    Route::get('/recruitment/tracker/import', [RecruitmentTrackerImportController::class, 'create'])->name('recruitment.tracker.import');
+    Route::post('/recruitment/tracker/import', [RecruitmentTrackerImportController::class, 'preview'])->name('recruitment.tracker.import.preview');
+    Route::post('/recruitment/tracker/import/confirm', [RecruitmentTrackerImportController::class, 'store'])->name('recruitment.tracker.import.store');
+    Route::post('/recruitment/tracker/{tracker}/starts', [RecruitmentRequestController::class, 'recordStart'])->name('recruitment.tracker.starts.store');
+    Route::resource('recruitment/tracker', RecruitmentRequestController::class)
+        ->names('recruitment.tracker')->except('destroy');
     Route::get('/recruitment/applications', [JobApplicationController::class, 'index'])->name('recruitment.applications.index');
     Route::patch('/recruitment/applications/{jobApplication}/review', [JobApplicationController::class, 'updateReview'])->name('recruitment.applications.update-review');
     Route::patch('/recruitment/applications/{jobApplication}/status', [JobApplicationController::class, 'updateStatus'])->name('recruitment.applications.update-status');

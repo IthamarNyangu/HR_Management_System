@@ -9,11 +9,12 @@
 @endsection
 
 @section('page-actions')
-    @can('create', App\Models\JobOpening::class)
-        <div class="d-flex flex-wrap gap-2">
+    <div class="d-flex flex-wrap gap-2">
+        <a href="{{ route('recruitment.tracker.index') }}" class="btn btn-outline-primary btn-md">Recruitment Tracker</a>
+        @can('create', App\Models\JobOpening::class)
             <a href="{{ route('recruitment.job-openings.create') }}" class="btn btn-primary btn-md">New Job Opening</a>
-        </div>
-    @endcan
+        @endcan
+    </div>
 @endsection
 
 @section('content')
